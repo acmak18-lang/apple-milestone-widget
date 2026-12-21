@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Apple Milestone Widget</title>
+<style>
+  :root {
+    --bg: #191919;
+    --card: #222224;
+    --card-elev: #2a2a2d;
+    --fg: #f5f5f7;
+    --muted: rgba(235, 235, 245, 0.56);
+    --border: rgba(255, 255, 255, 0.09);
+    --track: rgba(255, 255, 255, 0.11);
+    --pill-bg: rgba(255, 255, 255, 0.07);
+
+    --st-green: #30d158;
+    --st-green-2: #34c759;
+    --st-green-soft: rgba(48, 209, 88, 0.15);
+    --st-green-glow: rgba(48, 209, 88, 0.36);
+
+    --st-yellow: #f5b400;
+    --st-yellow-2: #ffd60a;
+    --st-yellow-soft: rgba(245, 180, 0, 0.16);
+    --st-yellow-glow: rgba(245, 180, 0, 0.34);
+
+    --st-red: #ff453a;
+    --st-red-2: #ff6961;
+    --st-red-soft: rgba(255, 69, 58, 0.15);
+    --st-red-glow: rgba(255, 69, 58, 0.34);
+
+    --radius: 14px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-theme="light"] {
+    --bg: #ffffff;
+    --card: #f7f7f8;
+    --card-elev: #ffffff;
+    --fg: #1d1d1f;
+    --muted: rgba(29, 29, 31, 0.56);
+    --border: rgba(0, 0, 0, 0.08);
+    --track: rgba(0, 0, 0, 0.09);
+    --pill-bg: rgba(0, 0, 0, 0.05);
+    --st-green: #248a3d;
+    --st-green-2: #34c759;
+    --st-green-soft: rgba(52, 199, 89, 0.14);
+    --st-yellow: #b27b00;
+    --st-yellow-2: #f5b400;
+    --st-yellow-soft: rgba(245, 180, 0, 0.16);
+    --st-red: #d70015;
+    --st-red-2: #ff453a;
+    --st-red-soft: rgba(255, 69, 58, 0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .wrap {
+    width: 100%;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Group Header (shown when multiple projects are embedded together) */
+  .group-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 11px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .group-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 620;
+    color: var(--fg);
+  }
+  .group-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot-mini {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-mini.green { background: var(--st-green); box-shadow: 0 0 7px var(--st-green-glow); }
+  .dot-mini.yellow { background: var(--st-yellow); box-shadow: 0 0 7px var(--st-yellow-glow); }
+  .dot-mini.red { background: var(--st-red); box-shadow: 0 0 7px var(--st-red-glow); }
+
+  /* Project Card */
+  .card {
+    --accent-c: var(--st-green);
+    --accent-c2: var(--st-green-2);
+    --accent-soft: var(--st-green-soft);
+    --accent-glow: var(--st-green-glow);
+
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 16px 12px;
+    transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  }
+  .card:hover {
+    border-color: color-mix(in srgb, var(--accent-c) 38%, var(--border));
+  }
+  .card[data-color="green"] {
+    --accent-c: var(--st-green);
+    --accent-c2: var(--st-green-2);
+    --accent-soft: var(--st-green-soft);
+    --accent-glow: var(--st-green-glow);
+  }
+  .card[data-color="yellow"] {
+    --accent-c: var(--st-yellow);
+    --accent-c2: var(--st-yellow-2);
+    --accent-soft: var(--st-yellow-soft);
+    --accent-glow: var(--st-yellow-glow);
+  }
+  .card[data-color="red"] {
+    --accent-c: var(--st-red);
+    --accent-c2: var(--st-red-2);
+    --accent-soft: var(--st-red-soft);
+    --accent-glow: var(--st-red-glow);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 11px;
+    flex-wrap: wrap;
+  }
+  .head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 240px;
+  }
+  .code-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 680;
+    letter-spacing: 0.02em;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent-c);
+    flex-shrink: 0;
+  }
+  .title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .proj-title {
+    font-size: 13px;
+    font-weight: 630;
+    letter-spacing: -0.012em;
+    color: var(--fg);
+  }
+  .recency {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .head-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .fraction {
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .fraction strong {
+    color: var(--accent-c);
+    font-weight: 700;
+  }
+
+  .pill-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 580;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    white-space: nowrap;
+  }
+  .pill-btn:hover {
+    color: var(--fg);
+    border-color: color-mix(in srgb, var(--fg) 24%, transparent);
+  }
+  .pill-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent-c);
+    border-color: color-mix(in srgb, var(--accent-c) 40%, transparent);
+  }
+
+  .advance-btn {
+    appearance: none;
+    border: 1px solid color-mix(in srgb, var(--accent-c) 38%, transparent);
+    background: var(--accent-soft);
+    color: var(--accent-c);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 620;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.22s var(--ease);
+    white-space: nowrap;
+  }
+  .advance-btn:hover {
+    background: var(--accent-c);
+    color: #0b0b0c;
+    transform: translateY(-0.5px);
+    box-shadow: 0 3px 10px var(--accent-glow);
+  }
+  .advance-btn:active { transform: scale(0.96); }
+  .advance-btn.done { opacity: 0.78; border-style: dashed; }
+
+  /* Stepper */
+  .stepper {
+    position: relative;
+    padding-top: 2px;
+  }
+  .track-bg {
+    position: absolute;
+    top: 8px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+    z-index: 1;
+  }
+  .track-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-c), var(--accent-c2));
+    box-shadow: 0 0 10px var(--accent-glow);
+    transition: width 0.55s var(--ease), background 0.4s var(--ease);
+  }
+  .steps-grid {
+    position: relative;
+    display: grid;
+    z-index: 2;
+  }
+  .step-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+  .dot-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    height: 20px;
+    width: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dot-core {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 2px solid color-mix(in srgb, var(--fg) 26%, transparent);
+    transition: all 0.35s var(--ease);
+    position: relative;
+  }
+  .step-col:hover .dot-core {
+    transform: scale(1.22);
+    border-color: var(--accent-c);
+  }
+  .step-col.completed .dot-core {
+    background: var(--accent-c);
+    border-color: var(--accent-c);
+    box-shadow: 0 0 0 2px var(--card), 0 0 8px var(--accent-glow);
+  }
+  .step-col.completed .dot-core::after {
+    content: "";
+    position: absolute;
+    inset: 2.5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    opacity: 0.88;
+  }
+  .step-col.current .dot-core {
+    width: 14px;
+    height: 14px;
+    background: var(--card);
+    border: 3px solid var(--accent-c);
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 0 12px var(--accent-glow);
+  }
+
+  .step-label {
+    display: inline-block;
+    max-width: 100%;
+    font-size: 10px;
+    line-height: 1.25;
+    color: var(--muted);
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: color 0.2s ease, background 0.2s ease;
+    overflow-wrap: anywhere;
+  }
+  .step-col.completed .step-label {
+    color: color-mix(in srgb, var(--fg) 80%, transparent);
+    font-weight: 500;
+  }
+  .step-col.current .step-label {
+    color: var(--accent-c);
+    font-weight: 660;
+    background: var(--accent-soft);
+  }
+  .step-col:hover .step-label { color: var(--fg); }
+
+  .active-note {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    flex-wrap: nowrap;
+  }
+  .active-note-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .active-note strong { color: var(--fg); font-weight: 590; }
+  .tag-muted {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--pill-bg);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Inline Editor Drawer */
+  .editor {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 11px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: fadeIn 0.22s var(--ease);
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .ed-row {
+    display: grid;
+    grid-template-columns: 1fr 140px auto;
+    gap: 6px;
+    align-items: center;
+  }
+  .ed-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .ed-input:focus {
+    border-color: var(--accent-c);
+  }
+
+  .ed-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ed-step-item {
+    display: grid;
+    grid-template-columns: 22px 140px 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+  .ed-num {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .icon-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--muted);
+    font-size: 11px;
+    padding: 4px 7px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 25%, transparent); }
+  .icon-btn.danger:hover { color: var(--st-red); border-color: var(--st-red); }
+
+  .ed-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .ed-footer-left, .ed-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .toast {
+    font-size: 11px;
+    color: var(--st-green);
+    font-weight: 560;
+  }
+
+  .empty-state {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @media (max-width: 560px) {
+    .ed-row { grid-template-columns: 1fr; }
+    .ed-step-item { grid-template-columns: 20px 1fr auto; }
+    .ed-step-item .ed-detail { grid-column: 2 / -1; }
+    .step-label { font-size: 9px; padding: 2px 3px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+// === Privacy-First Zero-Server Codec (UTF-8 Base64URL) ===
+function encodePayload(obj) {
+  const json = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(json);
+  let bin = "";
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodePayload(str) {
+  if (!str) return null;
+  try {
+    let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  } catch (e) {
+    return null;
+  }
+}
+
+// === Recency Color Engine (Strictly User Spec) ===
+// Green: <= 30 days (last 1 month & today)
+// Yellow: 31..95 days (last 3 months)
+// Red: > 95 days (5-6+ months / not continued)
+function todayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function parseDateISO(str) {
+  if (!str) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str.trim());
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function computeRecency(isoDate) {
+  const d = parseDateISO(isoDate);
+  if (!d) return { color: "red", days: 999, label: "Tarihsiz", displayDate: isoDate || "—" };
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.max(0, Math.round((today - d) / 86400000));
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  const displayDate = `${dd}.${mm}.${yyyy}`;
+
+  let color = "red";
+  if (diffDays <= 30) color = "green";
+  else if (diffDays <= 95) color = "yellow";
+
+  let label = "";
+  if (diffDays === 0) label = "Bugün";
+  else if (diffDays === 1) label = "1 gün önce";
+  else if (diffDays < 30) label = `${diffDays} gün önce`;
+  else {
+    const months = (diffDays / 30).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+    label = `${months} ay önce`;
+  }
+  return { color, days: diffDays, label, displayDate };
+}
+
+function calcFillPercent(completed, total) {
+  if (total <= 1) return completed >= 1 ? 100 : 0;
+  if (completed <= 0) return 0;
+  if (completed >= total) return 100;
+  return ((completed - 1) / (total - 1)) * 100 + (0.42 / (total - 1)) * 100;
+}
+
+// === Compact Schema Normalization ===
+// Compact format: { v: 1, g?: "Group Title", p: [ { c, t, cat, l, n, s: [[name, detail], ...] } ] }
+function normalizeProject(raw) {
+  const steps = (raw.s || raw.steps || []).map(item =>
+    Array.isArray(item) ? { name: item[0] || "", detail: item[1] || "" } : { name: item.name || "", detail: item.detail || "" }
+  );
+  return {
+    code: raw.c || raw.code || "PRJ-00",
+    title: raw.t || raw.title || "Yeni Proje",
+    category: raw.cat || raw.category || "Genel",
+    lastDate: raw.l || raw.lastDate || todayISO(),
+    completed: typeof raw.n === "number" ? raw.n : (typeof raw.completed === "number" ? raw.completed : 0),
+    steps: steps.length ? steps : [{ name: "Başlangıç", detail: "İlk hedef" }, { name: "Tamamlandı", detail: "Sonuç" }]
+  };
+}
+
+function compactProject(p) {
+  return {
+    c: p.code,
+    t: p.title,
+    cat: p.category,
+    l: p.lastDate,
+    n: p.completed,
+    s: p.steps.map(x => [x.name, x.detail])
+  };
+}
+
+// === Theme Handling ===
+const THEME_KEY = "amw_theme_v1";
+function initTheme() {
+  const qs = new URLSearchParams(location.search);
+  const urlTheme = qs.get("theme");
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+  const theme = urlTheme || saved || (prefersLight ? "light" : "dark");
+  document.documentElement.dataset.theme = theme;
+}
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = cur;
+  try { localStorage.setItem(THEME_KEY, cur); } catch (e) {}
+  render();
+}
+
+// === Load Data from URL (#d=... or ?d=...) + LocalStorage Overrides ===
+function readUrlData() {
+  const hashMatch = /[#&]d=([^&]+)/.exec(location.hash || "");
+  if (hashMatch) return decodePayload(hashMatch[1]);
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("d")) return decodePayload(qs.get("d"));
+  return null;
+}
+
+const STORAGE_PREFIX = "amw_prj_v1_";
+function loadLocalOverride(code) {
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + code);
+    return raw ? normalizeProject(JSON.parse(raw)) : null;
+  } catch (e) { return null; }
+}
+function saveLocalOverride(p) {
+  try { localStorage.setItem(STORAGE_PREFIX + p.code, JSON.stringify(compactProject(p))); } catch (e) {}
+}
+function clearLocalOverride(code) {
+  try { localStorage.removeItem(STORAGE_PREFIX + code); } catch (e) {}
+}
+
+let initialPayload = readUrlData();
+let groupTitle = initialPayload && initialPayload.g ? initialPayload.g : "";
+let baseProjects = [];
+if (initialPayload) {
+  const arr = Array.isArray(initialPayload.p) ? initialPayload.p : [initialPayload];
+  baseProjects = arr.map(normalizeProject);
+}
+let projects = baseProjects.map(bp => loadLocalOverride(bp.code) || JSON.parse(JSON.stringify(bp)));
+let editingCode = null;
+let toastMap = {};
+
+function showToast(code, msg) {
+  toastMap[code] = msg;
+  render();
+  setTimeout(() => {
+    if (toastMap[code] === msg) {
+      delete toastMap[code];
+      render();
+    }
+  }, 2600);
+}
+
+function buildShareUrl(projectList, grpTitle) {
+  const payload = projectList.length === 1 && !grpTitle
+    ? compactProject(projectList[0])
+    : { v: 1, g: grpTitle || "", p: projectList.map(compactProject) };
+  const encoded = encodePayload(payload);
+  const base = location.origin + location.pathname;
+  return `${base}#d=${encoded}`;
+}
+
+function copyText(text, onDone) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+  } else {
+    fallbackCopy(text, onDone);
+  }
+}
+function fallbackCopy(text, onDone) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  onDone();
+}
+
+function esc(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const isLight = document.documentElement.dataset.theme === "light";
+
+  if (!projects.length) {
+    app.innerHTML = `
+      <div class="empty-state">
+        <div><strong>Apple Milestone Widget</strong> — Henüz proje verisi yüklenmedi.</div>
+        <div>Bu sayfa gizlilik gereği sıfır kişisel veri içerir. Yeni proje başlatmak için aşağıya tıkla:</div>
+        <button class="advance-btn" id="create-first">+ Yeni Proje Oluştur</button>
+      </div>
+    `;
+    document.getElementById("create-first").addEventListener("click", () => {
+      const demo = normalizeProject({
+        c: "PRJ-01",
+        t: "Yeni Proje",
+        cat: "Genel",
+        l: todayISO(),
+        n: 1,
+        s: [["Planlama", "Kapsam ve hedefler"], ["Uygulama", "Ana çıktı"], ["Kapanış", "Teslim ve değerlendirme"]]
+      });
+      projects = [demo];
+      baseProjects = [JSON.parse(JSON.stringify(demo))];
+      editingCode = demo.code;
+      render();
+    });
+    return;
+  }
+
+  let html = "";
+
+  if (projects.length > 1) {
+    let done = 0, total = 0;
+    projects.forEach(p => { done += Math.min(p.completed, p.steps.length); total += p.steps.length; });
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const firstColor = computeRecency(projects[0].lastDate).color;
+    html += `
+      <div class="group-bar">
+        <span class="group-title">
+          <span class="dot-mini ${firstColor}"></span>
+          ${esc(groupTitle || "Projeler")} (${projects.length})
+        </span>
+        <div class="group-actions">
+          <span><strong>${done}/${total}</strong> Hedef (%${pct})</span>
+          <button class="pill-btn" id="copy-group-url" title="Güncel tüm grubun Notion embed linkini kopyala">Linki Kopyala</button>
+          <button class="pill-btn" id="theme-toggle" title="Tema Değiştir">${isLight ? "🌙" : "☀️"}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  projects.forEach((p, pIdx) => {
+    const rec = computeRecency(p.lastDate);
+    const total = p.steps.length;
+    const comp = Math.max(0, Math.min(total, p.completed));
+    const isAllDone = comp >= total;
+    const activeIdx = isAllDone ? total - 1 : comp;
+    const pct = total ? Math.round((comp / total) * 100) : 0;
+    const fillPct = calcFillPercent(comp, total);
+    const insetPct = (50 / Math.max(1, total)).toFixed(3);
+    const isEditing = editingCode === p.code;
+
+    const stepsHtml = p.steps.map((s, idx) => {
+      const cls = idx < comp ? "completed" : (idx === comp ? "current" : "");
+      return `
+        <div class="step-col ${cls}" data-pidx="${pIdx}" data-sidx="${idx}" title="${idx + 1}. ${esc(s.name)}: ${esc(s.detail)}">
+          <button class="dot-btn" type="button" aria-label="${esc(s.name)}"><span class="dot-core"></span></button>
+          <span class="step-label">${esc(s.name)}</span>
+        </div>
+      `;
+    }).join("");
+
+    const activeStep = p.steps[activeIdx] || { name: "", detail: "" };
+    const notePrefix = isAllDone ? "Tüm hedefler tamamlandı" : `Sıradaki Hedef (${comp + 1}/${total})`;
+
+    let editorHtml = "";
+    if (isEditing) {
+      const edSteps = p.steps.map((s, sIdx) => `
+        <div class="ed-step-item">
+          <span class="ed-num">${sIdx + 1}</span>
+          <input class="ed-input" data-ed-name="${pIdx}:${sIdx}" value="${esc(s.name)}" placeholder="Hedef adı" />
+          <input class="ed-input ed-detail" data-ed-detail="${pIdx}:${sIdx}" value="${esc(s.detail)}" placeholder="Kısa açıklama" />
+          <div style="display:flex;gap:3px;">
+            <button class="icon-btn" data-move="${pIdx}:${sIdx}:-1" title="Sola al">←</button>
+            <button class="icon-btn" data-move="${pIdx}:${sIdx}:1" title="Sağa al">→</button>
+            <button class="icon-btn danger" data-del="${pIdx}:${sIdx}" title="Sil">×</button>
+          </div>
+        </div>
+      `).join("");
+
+      editorHtml = `
+        <div class="editor">
+          <div class="ed-row">
+            <input class="ed-input" data-ed-title="${pIdx}" value="${esc(p.title)}" placeholder="Proje başlığı" />
+            <input class="ed-input" type="date" data-ed-date="${pIdx}" value="${esc(p.lastDate)}" title="Son Hareket Tarihi (Rengi otomatik belirler)" />
+            <button class="pill-btn" data-today="${pIdx}" title="Son hareketi bugün yap (Yeşil)">Bugün</button>
+          </div>
+          <div class="ed-steps">${edSteps}</div>
+          <div class="ed-footer">
+            <div class="ed-footer-left">
+              <button class="pill-btn" data-add-step="${pIdx}">+ Hedef Ekle</button>
+              <button class="pill-btn" data-copy-single="${pIdx}" title="Düzenlenmiş güncel Notion embed linkini kopyala">Notion Linkini Kopyala</button>
+              ${toastMap[p.code] ? `<span class="toast">${esc(toastMap[p.code])}</span>` : ""}
+            </div>
+            <div class="ed-footer-right">
+              <button class="pill-btn" data-reset-one="${pIdx}">Varsayılana Dön</button>
+              <button class="advance-btn" data-close-ed="${pIdx}">Kaydet &amp; Kapat</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    html += `
+      <div class="card" data-color="${rec.color}">
+        <div class="card-head">
+          <div class="head-left">
+            <span class="code-badge">${esc(p.code)}</span>
+            <div class="title-wrap">
+              <span class="proj-title">${esc(p.title)}</span>
+              <span class="recency">${rec.displayDate} · ${rec.label}</span>
+            </div>
+          </div>
+          <div class="head-right">
+            <span class="fraction"><strong>${comp}</strong>/${total} · %${pct}</span>
+            <button class="advance-btn ${isAllDone ? "done" : ""}" data-advance="${pIdx}">
+              ${isAllDone ? "✓ Tamamlandı" : "Sonraki Aşama →"}
+            </button>
+            <button class="pill-btn ${isEditing ? "active" : ""}" data-edit="${pIdx}" title="Hedefleri & tarihi düzenle">✎</button>
+            ${projects.length === 1 ? `<button class="pill-btn" id="theme-toggle" title="Tema Değiştir">${isLight ? "🌙" : "☀️"}</button>` : ""}
+          </div>
+        </div>
+
+        <div class="stepper">
+          <div class="track-bg" style="left:${insetPct}%; right:${insetPct}%;">
+            <div class="track-fill" style="width:${fillPct.toFixed(1)}%"></div>
+          </div>
+          <div class="steps-grid" style="grid-template-columns: repeat(${total}, minmax(0, 1fr));">
+            ${stepsHtml}
+          </div>
+        </div>
+
+        <div class="active-note">
+          <span class="active-note-text" title="${esc(activeStep.name)} — ${esc(activeStep.detail)}">
+            <strong>${notePrefix}:</strong> ${esc(activeStep.name)}${activeStep.detail ? " — " + esc(activeStep.detail) : ""}
+          </span>
+          <span class="tag-muted">${esc(p.category)}</span>
+        </div>
+
+        ${editorHtml}
+      </div>
+    `;
+  });
+
+  app.innerHTML = html;
+
+  // Bind events
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+
+  const copyGroupBtn = document.getElementById("copy-group-url");
+  if (copyGroupBtn) {
+    copyGroupBtn.addEventListener("click", () => {
+      const url = buildShareUrl(projects, groupTitle);
+      copyText(url, () => {
+        copyGroupBtn.textContent = "✓ Kopyalandı";
+        setTimeout(() => { copyGroupBtn.textContent = "Linki Kopyala"; }, 2200);
+      });
+    });
+  }
+
+  // Step dot clicks
+  app.querySelectorAll(".step-col").forEach(el => {
+    el.addEventListener("click", () => {
+      const pIdx = Number(el.dataset.pidx);
+      const sIdx = Number(el.dataset.sidx);
+      const p = projects[pIdx];
+      const nextVal = (sIdx + 1 === p.completed) ? sIdx : sIdx + 1;
+      p.completed = nextVal;
+      if (nextVal > 0) p.lastDate = todayISO();
+      saveLocalOverride(p);
+      render();
+    });
+  });
+
+  // Advance button
+  app.querySelectorAll("[data-advance]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = projects[Number(btn.dataset.advance)];
+      if (p.completed < p.steps.length) {
+        p.completed += 1;
+        p.lastDate = todayISO();
+      } else {
+        p.completed = 0;
+      }
+      saveLocalOverride(p);
+      render();
+    });
+  });
+
+  // Edit toggle
+  app.querySelectorAll("[data-edit]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = projects[Number(btn.dataset.edit)];
+      editingCode = (editingCode === p.code) ? null : p.code;
+      render();
+    });
+  });
+
+  // Editor bindings
+  app.querySelectorAll("[data-ed-title]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const p = projects[Number(inp.dataset.edTitle)];
+      p.title = inp.value;
+      saveLocalOverride(p);
+    });
+  });
+  app.querySelectorAll("[data-ed-date]").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const p = projects[Number(inp.dataset.edDate)];
+      if (inp.value) p.lastDate = inp.value;
+      saveLocalOverride(p);
+      render();
+    });
+  });
+  app.querySelectorAll("[data-today]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = projects[Number(btn.dataset.today)];
+      p.lastDate = todayISO();
+      saveLocalOverride(p);
+      render();
+    });
+  });
+  app.querySelectorAll("[data-ed-name]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const [pi, si] = inp.dataset.edName.split(":").map(Number);
+      projects[pi].steps[si].name = inp.value;
+      saveLocalOverride(projects[pi]);
+    });
+  });
+  app.querySelectorAll("[data-ed-detail]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      const [pi, si] = inp.dataset.edDetail.split(":").map(Number);
+      projects[pi].steps[si].detail = inp.value;
+      saveLocalOverride(projects[pi]);
+    });
+  });
+  app.querySelectorAll("[data-move]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const [pi, si, dir] = btn.dataset.move.split(":").map(Number);
+      const arr = projects[pi].steps;
+      const ni = si + dir;
+      if (ni < 0 || ni >= arr.length) return;
+      [arr[si], arr[ni]] = [arr[ni], arr[si]];
+      saveLocalOverride(projects[pi]);
+      render();
+    });
+  });
+  app.querySelectorAll("[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const [pi, si] = btn.dataset.del.split(":").map(Number);
+      const p = projects[pi];
+      if (p.steps.length <= 2) { showToast(p.code, "En az 2 hedef olmalı"); return; }
+      p.steps.splice(si, 1);
+      if (p.completed > p.steps.length) p.completed = p.steps.length;
+      saveLocalOverride(p);
+      render();
+    });
+  });
+  app.querySelectorAll("[data-add-step]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = projects[Number(btn.dataset.addStep)];
+      p.steps.push({ name: `Hedef ${p.steps.length + 1}`, detail: "Yeni aşama açıklaması" });
+      saveLocalOverride(p);
+      render();
+    });
+  });
+  app.querySelectorAll("[data-copy-single]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = projects[Number(btn.dataset.copySingle)];
+      const url = buildShareUrl([p], "");
+      copyText(url, () => showToast(p.code, "✓ Güncel Notion linki kopyalandı!"));
+    });
+  });
+  app.querySelectorAll("[data-reset-one]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pi = Number(btn.dataset.resetOne);
+      const code = projects[pi].code;
+      clearLocalOverride(code);
+      const orig = baseProjects.find(x => x.code === code);
+      if (orig) projects[pi] = JSON.parse(JSON.stringify(orig));
+      render();
+    });
+  });
+  app.querySelectorAll("[data-close-ed]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pi = Number(btn.dataset.closeEd);
+      saveLocalOverride(projects[pi]);
+      editingCode = null;
+      render();
+    });
+  });
+}
+
+initTheme();
+render();
+</script>
+</body>
+</html>
