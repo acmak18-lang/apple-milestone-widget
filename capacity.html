@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Haftalık Proje Kapasite Takibi — 12 Saat Kota</title>
+<style>
+  :root {
+    --bg: #191919;
+    --card: #222224;
+    --card-elev: #2a2a2d;
+    --fg: #f5f5f7;
+    --muted: rgba(235, 235, 245, 0.56);
+    --border: rgba(255, 255, 255, 0.09);
+    --track: rgba(255, 255, 255, 0.10);
+    --pill-bg: rgba(255, 255, 255, 0.07);
+
+    --st-green: #30d158;
+    --st-green-2: #34c759;
+    --st-green-soft: rgba(48, 209, 88, 0.15);
+    --st-green-glow: rgba(48, 209, 88, 0.36);
+
+    --st-yellow: #f5b400;
+    --st-yellow-2: #ffd60a;
+    --st-yellow-soft: rgba(245, 180, 0, 0.16);
+    --st-yellow-glow: rgba(245, 180, 0, 0.34);
+
+    --st-red: #ff453a;
+    --st-red-2: #ff6961;
+    --st-red-soft: rgba(255, 69, 58, 0.16);
+    --st-red-glow: rgba(255, 69, 58, 0.40);
+
+    --radius: 15px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-theme="light"] {
+    --bg: #ffffff;
+    --card: #f7f7f8;
+    --card-elev: #ffffff;
+    --fg: #1d1d1f;
+    --muted: rgba(29, 29, 31, 0.56);
+    --border: rgba(0, 0, 0, 0.08);
+    --track: rgba(0, 0, 0, 0.08);
+    --pill-bg: rgba(0, 0, 0, 0.05);
+    --st-green: #248a3d;
+    --st-yellow: #b27b00;
+    --st-red: #d70015;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .wrap {
+    width: 100%;
+    padding: 8px;
+  }
+
+  .card {
+    --accent-c: var(--st-green);
+    --accent-c2: var(--st-green-2);
+    --accent-soft: var(--st-green-soft);
+    --accent-glow: var(--st-green-glow);
+
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 0.3s var(--ease);
+  }
+  .card[data-state="warn"] {
+    --accent-c: var(--st-yellow);
+    --accent-c2: var(--st-yellow-2);
+    --accent-soft: var(--st-yellow-soft);
+    --accent-glow: var(--st-yellow-glow);
+  }
+  .card[data-state="over"] {
+    --accent-c: var(--st-red);
+    --accent-c2: var(--st-red-2);
+    --accent-soft: var(--st-red-soft);
+    --accent-glow: var(--st-red-glow);
+    border-color: color-mix(in srgb, var(--st-red) 38%, var(--border));
+  }
+
+  /* Header */
+  .head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .head-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kicker-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .week-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 650;
+    padding: 2.5px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-c);
+  }
+  .reset-note {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .title {
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .head-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .big-metric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .remaining {
+    font-size: 22px;
+    font-weight: 720;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    color: var(--accent-c);
+  }
+  .sub-metric {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .pill-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 580;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    white-space: nowrap;
+  }
+  .pill-btn:hover {
+    color: var(--fg);
+    border-color: color-mix(in srgb, var(--fg) 26%, transparent);
+  }
+  .pill-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent-c);
+    border-color: color-mix(in srgb, var(--accent-c) 45%, transparent);
+  }
+
+  /* 12-Hour Capacity Bar + Overflow Zone */
+  .bar-section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .track-outer {
+    position: relative;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .track-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-c), var(--accent-c2));
+    box-shadow: 0 0 12px var(--accent-glow);
+    transition: width 0.5s var(--ease), background 0.35s var(--ease);
+  }
+  .ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    padding: 0 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ticks .over-tag {
+    color: var(--st-red);
+    font-weight: 680;
+  }
+
+  /* Project Selector + Quick Spend Controls */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 2px;
+  }
+  .proj-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .row-label {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 560;
+    margin-right: 3px;
+  }
+  .proj-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 560;
+    padding: 4px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+  }
+  .proj-chip:hover { color: var(--fg); }
+  .proj-chip.selected {
+    background: var(--accent-soft);
+    color: var(--accent-c);
+    border-color: color-mix(in srgb, var(--accent-c) 45%, transparent);
+    font-weight: 640;
+  }
+
+  .spend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .spend-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .spend-btn {
+    appearance: none;
+    border: 1px solid color-mix(in srgb, var(--accent-c) 34%, transparent);
+    background: var(--accent-soft);
+    color: var(--accent-c);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 680;
+    padding: 6px 11px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+  }
+  .spend-btn:hover {
+    background: var(--accent-c);
+    color: #0b0b0c;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px var(--accent-glow);
+  }
+  .spend-btn:active { transform: scale(0.96); }
+
+  .custom-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .custom-inp {
+    width: 62px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 7px;
+    border-radius: 8px;
+    outline: none;
+  }
+  .custom-inp:focus { border-color: var(--accent-c); }
+
+  /* Rollup Breakdown */
+  .rollup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 9px;
+    border-top: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .rollup-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .r-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--pill-bg);
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+  .r-pill code {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent-c);
+    font-weight: 680;
+  }
+  .empty-rollup {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  /* Weekly History Drawer */
+  .history {
+    margin-top: 2px;
+    padding: 11px 12px;
+    border-radius: 11px;
+    background: var(--card-elev);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hist-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    font-weight: 620;
+  }
+  .hist-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hist-table th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 560;
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hist-table td {
+    padding: 5px 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--fg) 5%, transparent);
+  }
+  .hist-neg { color: var(--st-red); font-weight: 650; }
+  .hist-pos { color: var(--st-green); font-weight: 650; }
+  .toast { font-size: 11px; color: var(--st-green); font-weight: 580; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+const LIMIT_MIN = 720; // 12 hours
+const STORAGE_KEY = "amw_weekly_capacity_v1";
+const THEME_KEY = "amw_theme_v1";
+
+function decodePayload(str) {
+  if (!str) return null;
+  try {
+    let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { return null; }
+}
+
+function encodePayload(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function readUrlConfig() {
+  const m = /[#&]d=([^&]+)/.exec(location.hash || "");
+  if (m) return decodePayload(m[1]);
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("d")) return decodePayload(qs.get("d"));
+  return null;
+}
+
+// ISO Week (Monday start)
+function getISOWeekInfo(dateObj) {
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  const dayNum = (d.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - dayNum);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+
+  const thursday = new Date(monday);
+  thursday.setDate(monday.getDate() + 3);
+  const yearStart = new Date(thursday.getFullYear(), 0, 1);
+  const weekNo = Math.ceil((((thursday - yearStart) / 86400000) + 1) / 7);
+  const key = `${thursday.getFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+
+  const months = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+  const range = `${monday.getDate()} ${months[monday.getMonth()]} – ${sunday.getDate()} ${months[sunday.getMonth()]} ${sunday.getFullYear()}`;
+  const daysLeft = 6 - dayNum;
+  return { key, range, daysLeft };
+}
+
+function fmtHM(totalMin) {
+  const sign = totalMin < 0 ? "-" : "";
+  const abs = Math.abs(Math.round(totalMin));
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return `${sign}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function fmtHuman(totalMin) {
+  const sign = totalMin < 0 ? "-" : "";
+  const abs = Math.abs(Math.round(totalMin));
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  if (h === 0) return `${sign}${m} dk`;
+  if (m === 0) return `${sign}${h} sa`;
+  return `${sign}${h}s ${m}dk`;
+}
+
+const urlCfg = readUrlConfig() || {};
+const PROJECTS = Array.isArray(urlCfg.p) && urlCfg.p.length
+  ? urlCfg.p
+  : [
+      { c: "PRJ-01", n: "Ana Proje" },
+      { c: "PRJ-02", n: "Yan Proje" },
+      { c: "DIGER", n: "Diğer" }
+    ];
+
+function loadState() {
+  const nowW = getISOWeekInfo(new Date());
+  let st = null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) st = JSON.parse(raw);
+  } catch (e) {}
+
+  if (!st || typeof st !== "object") {
+    st = {
+      currentWeek: nowW.key,
+      currentRange: nowW.range,
+      entries: [], // { ts, proj, min }
+      archive: Array.isArray(urlCfg.h) ? urlCfg.h : []
+    };
+  }
+
+  // Automatic weekly rollover on Monday!
+  if (st.currentWeek && st.currentWeek !== nowW.key) {
+    const totalSpent = (st.entries || []).reduce((a, b) => a + b.min, 0);
+    const byProj = {};
+    (st.entries || []).forEach(e => { byProj[e.proj] = (byProj[e.proj] || 0) + e.min; });
+    st.archive = st.archive || [];
+    st.archive.unshift({
+      week: st.currentWeek,
+      range: st.currentRange || st.currentWeek,
+      spent: totalSpent,
+      remaining: LIMIT_MIN - totalSpent,
+      byProj
+    });
+    st.currentWeek = nowW.key;
+    st.currentRange = nowW.range;
+    st.entries = [];
+    saveState(st);
+  } else {
+    st.currentRange = nowW.range;
+  }
+  return st;
+}
+
+function saveState(st) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
+}
+
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+  document.documentElement.dataset.theme = saved || (prefersLight ? "light" : "dark");
+}
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = cur;
+  try { localStorage.setItem(THEME_KEY, cur); } catch (e) {}
+  render();
+}
+
+let state = loadState();
+let selectedProj = PROJECTS[0].c;
+let showArchive = false;
+let toastMsg = "";
+
+function setToast(msg) {
+  toastMsg = msg;
+  render();
+  setTimeout(() => { if (toastMsg === msg) { toastMsg = ""; render(); } }, 2400);
+}
+
+function copyText(text, cb) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(cb).catch(() => cb());
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    cb();
+  }
+}
+
+function spendMinutes(min) {
+  if (!Number.isFinite(min) || min === 0) return;
+  state = loadState(); // ensures weekly rollover check before logging
+  state.entries.push({ ts: new Date().toISOString(), proj: selectedProj, min });
+  saveState(state);
+  render();
+}
+
+function undoLast() {
+  if (!state.entries.length) return;
+  state.entries.pop();
+  saveState(state);
+  render();
+}
+
+function getBreakdown(entries) {
+  const map = {};
+  entries.forEach(e => { map[e.proj] = (map[e.proj] || 0) + e.min; });
+  return map;
+}
+
+function buildMarkdownRow(week, range, spent, byProj) {
+  const rem = LIMIT_MIN - spent;
+  const dist = Object.entries(byProj).filter(([,v]) => v > 0).map(([k,v]) => `${k}: ${fmtHuman(v)}`).join(", ") || "—";
+  const status = rem < 0 ? "🔴 Aşım" : (rem <= 180 ? "🟡 Sınırda" : "🟢 Dengede");
+  const remTxt = rem < 0 ? `**${fmtHM(rem)} (Aşım)**` : `+${fmtHM(rem)}`;
+  return `| \`${week}\` | ${range} | ${fmtHM(spent)} / 12:00 | ${remTxt} | ${dist} | ${status} |`;
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const nowW = getISOWeekInfo(new Date());
+  const isLight = document.documentElement.dataset.theme === "light";
+
+  const spent = state.entries.reduce((a, b) => a + b.min, 0);
+  const remaining = LIMIT_MIN - spent; // CAN GO NEGATIVE!
+  const pct = Math.min(100, Math.max(0, (spent / LIMIT_MIN) * 100));
+  const stateMode = remaining < 0 ? "over" : (remaining <= 180 ? "warn" : "ok");
+  const breakdown = getBreakdown(state.entries);
+
+  const projChips = PROJECTS.map(p => `
+    <button class="proj-chip ${selectedProj === p.c ? "selected" : ""}" data-proj="${p.c}">
+      ${p.c} · ${p.n}
+    </button>
+  `).join("");
+
+  const rollupItems = Object.entries(breakdown).filter(([,v]) => v !== 0);
+  const rollupHtml = rollupItems.length
+    ? rollupItems.map(([code, m]) => `<span class="r-pill"><code>${code}</code> ${fmtHuman(m)}</span>`).join("")
+    : `<span class="empty-rollup">Bu hafta henüz süre girilmedi — proje seçip +30 dk / +60 dk tıkla.</span>`;
+
+  let historyHtml = "";
+  if (showArchive) {
+    const allRows = [
+      { week: state.currentWeek + " (Aktif)", range: state.currentRange, spent, remaining, byProj: breakdown },
+      ...(state.archive || [])
+    ];
+    const trs = allRows.map(r => {
+      const dist = Object.entries(r.byProj || {}).filter(([,v]) => v > 0).map(([k,v]) => `${k} ${fmtHuman(v)}`).join(" · ") || "—";
+      const cls = r.remaining < 0 ? "hist-neg" : "hist-pos";
+      const remLabel = r.remaining < 0 ? `${fmtHM(r.remaining)} (Aşım)` : `+${fmtHM(r.remaining)}`;
+      return `<tr><td><code>${r.week}</code></td><td>${r.range}</td><td>${fmtHM(r.spent)}</td><td class="${cls}">${remLabel}</td><td>${dist}</td></tr>`;
+    }).join("");
+
+    historyHtml = `
+      <div class="history">
+        <div class="hist-head">
+          <span>Haftalık Kapasite Arşivi (Her Pazartesi 00:00 Otomatik Yenilenir)</span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            ${toastMsg ? `<span class="toast">${toastMsg}</span>` : ""}
+            <button class="pill-btn" id="copy-md">Notion Satırını Kopyala</button>
+            <button class="pill-btn" id="export-json">JSON İndir</button>
+            <button class="pill-btn" id="reset-week" title="Bu haftayı sıfırla">Haftayı Sıfırla</button>
+          </div>
+        </div>
+        <table class="hist-table">
+          <thead><tr><th>Hafta</th><th>Tarih</th><th>Harcanan</th><th>Kalan / Aşım</th><th>Proje Dağılımı</th></tr></thead>
+          <tbody>${trs}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  app.innerHTML = `
+    <div class="card" data-state="${stateMode}">
+      <div class="head">
+        <div class="head-left">
+          <div class="kicker-row">
+            <span class="week-pill">${state.currentWeek} · ${state.currentRange}</span>
+            <span class="reset-note">Pazartesi yenilenir (${nowW.daysLeft === 0 ? "son gün" : nowW.daysLeft + " gün kaldı"})</span>
+          </div>
+          <div class="title">Haftalık Proje Kapasitesi (Maks. 12 Saat Kota)</div>
+        </div>
+        <div class="head-right">
+          <div class="big-metric">
+            <div class="remaining">${remaining < 0 ? fmtHM(remaining) : fmtHM(remaining)}</div>
+            <div class="sub-metric">${remaining < 0 ? "Kota Aşımı · " : "Kalan · "}${fmtHuman(spent)} / 12 sa</div>
+          </div>
+          <button class="pill-btn" id="theme-btn" title="Tema">${isLight ? "🌙" : "☀️"}</button>
+        </div>
+      </div>
+
+      <div class="bar-section">
+        <div class="track-outer">
+          <div class="track-fill" style="width:${pct.toFixed(1)}%"></div>
+        </div>
+        <div class="ticks">
+          <span>0s</span>
+          <span>3s</span>
+          <span>6s</span>
+          <span>9s</span>
+          <span class="${remaining < 0 ? "over-tag" : ""}">${remaining < 0 ? "12s AŞILDI (" + fmtHM(remaining) + ")" : "12s LİMİT"}</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="proj-row">
+          <span class="row-label">Proje:</span>
+          ${projChips}
+        </div>
+        <div class="spend-row">
+          <div class="spend-btns">
+            <span class="row-label">Harca:</span>
+            <button class="spend-btn" data-add="15">+15 dk</button>
+            <button class="spend-btn" data-add="30">+30 dk</button>
+            <button class="spend-btn" data-add="60">+60 dk</button>
+            <button class="spend-btn" data-add="90">+90 dk</button>
+            <span class="custom-wrap">
+              <input class="custom-inp" id="custom-min" type="number" step="5" min="5" max="480" placeholder="dk" />
+              <button class="pill-btn" id="custom-add">Ekle</button>
+            </span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="pill-btn" id="undo-btn" ${state.entries.length ? "" : "disabled style='opacity:0.45;cursor:default'"}>Geri Al</button>
+            <button class="pill-btn ${showArchive ? "active" : ""}" id="archive-btn">Arşiv (${(state.archive || []).length + 1})</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rollup">
+        <div class="rollup-pills">${rollupHtml}</div>
+      </div>
+
+      ${historyHtml}
+    </div>
+  `;
+
+  document.getElementById("theme-btn").addEventListener("click", toggleTheme);
+  document.querySelectorAll("[data-proj]").forEach(btn => {
+    btn.addEventListener("click", () => { selectedProj = btn.dataset.proj; render(); });
+  });
+  document.querySelectorAll("[data-add]").forEach(btn => {
+    btn.addEventListener("click", () => spendMinutes(Number(btn.dataset.add)));
+  });
+  document.getElementById("custom-add").addEventListener("click", () => {
+    const val = Number(document.getElementById("custom-min").value);
+    if (val > 0) spendMinutes(val);
+  });
+  document.getElementById("undo-btn").addEventListener("click", undoLast);
+  document.getElementById("archive-btn").addEventListener("click", () => { showArchive = !showArchive; render(); });
+
+  const copyMdBtn = document.getElementById("copy-md");
+  if (copyMdBtn) {
+    copyMdBtn.addEventListener("click", () => {
+      const md = buildMarkdownRow(state.currentWeek, state.currentRange, spent, breakdown);
+      copyText(md, () => setToast("✓ Haftalık tablo satırı kopyalandı!"));
+    });
+  }
+  const expBtn = document.getElementById("export-json");
+  if (expBtn) {
+    expBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `weekly_capacity_${state.currentWeek}.json`;
+      a.click();
+      setToast("✓ JSON indirildi");
+    });
+  }
+  const rstBtn = document.getElementById("reset-week");
+  if (rstBtn) {
+    rstBtn.addEventListener("click", () => {
+      state.entries = [];
+      saveState(state);
+      render();
+    });
+  }
+}
+
+initTheme();
+render();
+</script>
+</body>
+</html>
